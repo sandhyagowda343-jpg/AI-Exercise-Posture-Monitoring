@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Exercise Posture Monitoring System</title>
+
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@latest/dist/tf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@latest/dist/teachablemachine-image.min.js"></script>
+
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: Arial, sans-serif;
+}
+
+body {
+    background: #f1f5f9;
+    color: #1e293b;
+}
+
+header {
+    background: #142d4e;
+    color: white;
+    text-align: center;
+    padding: 25px;
+}
+
+header h1 {
+    margin-bottom: 10px;
+}
+
+header p {
+    color: #cbd5e1;
+}
+
+.container {
+    max-width: 1100px;
+    margin: 30px auto;
+    padding: 15px;
+}
+
+.dashboard {
+    display: grid;
+    grid-template-columns: 1.3fr 1fr;
+    gap: 25px;
+}
+
+.card {
+    background: white;
+    padding: 25px;
+    border-radius: 12px;
+    box-shadow: 0 4px 15px #00000010;
+}
+
+.card h2 {
+    margin-bottom: 20px;
+    color: #142d4e;
+}
+
+#webcam-container {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 280px;
+    background: #e2e8f0;
+    border-radius: 10px;
+    overflow: hidden;
+}
+
+#webcam-container canvas {
+    max-width: 100%;
+    height: auto;
+}
+
+button {
+    background: #2563eb;
+    color: white;
+    border: none;
+    padding: 12px 20px;
+    border-radius: 7px;
+    cursor: pointer;
+    margin: 10px 5px 0 0;
+    font-weight: bold;
+}
+
+button:hover {
+    background: #1d4ed8;
+}
+
+button:disabled {
+    opacity: .5;
+    cursor: not-allowed;
+}
+
+input {
+    width: 100%;
+    padding: 12px;
+    margin: 10px 0;
+    border: 1px solid #cbd5e1;
+    border-radius: 7px;
+}
+
+.result {
+    background: #eff6ff;
+    padding: 20px;
+    border-radius: 10px;
+    margin-bottom: 20px;
+}
+
+.result h3 {
+    color: #1d4ed8;
+    margin-bottom: 10px;
+}
+
+#posture {
+    font-size: 22px;
+    font-weight: bold;
+}
+
+#feedback {
+    margin-top: 12px;
+    line-height: 1.5;
+}
+
+.prediction {
+    margin: 15px 0;
+}
+
+.prediction-label {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 5px;
+    font-size: 14px;
+}
+
+.progress {
+    height: 9px;
+    background: #e2e8f0;
+    border-radius: 10px;
+    overflow: hidden;
+}
+
+.progress-bar {
+    height: 100%;
+    background: #16a34a;
+    width: 0%;
+    transition: width .2s;
+}
+
+.instructions {
+    margin-top: 25px;
+    line-height: 1.8;
+}
+
+.instructions li {
+    margin-left: 20px;
+}
+
+footer {
+    text-align: center;
+    padding: 20px;
+    background: #142d4e;
+    color: white;
+    margin-top: 35px;
+}
+
+@media(max-width: 750px) {
+    .dashboard {
+        grid-template-columns: 1fr;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <h1>AI Exercise Posture Monitoring System</h1>
+    <p>Smart Exercise Monitoring Using Google Teachable Machine</p>
+</header>
+
+<div class="container">
+
+    <div class="dashboard">
+
+        <div class="card">
+            <h2>Live Exercise Camera</h2>
+
+            <div id="webcam-container">
+                <p>Camera preview will appear here</p>
+            </div>
+
+            <br>
+
+            <button id="startBtn" onclick="init()">
+                Start Monitoring
+            </button>
+
+            <button onclick="stopCamera()">
+                Stop Camera
+            </button>
+
+            <p id="status" style="margin-top:15px;">
+                Status: Waiting to start
+            </p>
+
+            <h3 style="margin-top:20px;">
+                Teachable Machine Model URL
+            </h3>
+
+            <input
+                type="text"
+                id="modelURL"
+                placeholder="Paste your Teachable Machine model URL"
+            >
+
+            <p style="font-size:13px;color:#64748b;">
+                Export your trained model from Teachable Machine
+                and paste its shareable URL above.
+            </p>
+        </div>
+
+        <div class="card">
+
+            <h2>Posture Analysis</h2>
+
+            <div class="result">
+                <h3>Detected Posture</h3>
+
+                <div id="posture">Waiting for prediction...</div>
+
+                <p id="confidence">Confidence: --</p>
+
+                <p id="feedback">
+                    Start monitoring to receive exercise feedback.
+                </p>
+            </div>
+
+            <h3>AI Prediction Results</h3>
+
+            <div id="label-container">
+                Prediction results will appear here.
+            </div>
+
+        </div>
+
+    </div>
+
+    <div class="card instructions">
+
+        <h2>Exercise Instructions</h2>
+
+        <ul>
+            <li>Stand in front of the camera.</li>
+            <li>Ensure your full body is visible.</li>
+            <li>Perform the selected exercise slowly.</li>
+            <li>Follow the AI posture feedback.</li>
+            <li>Maintain a comfortable exercise position.</li>
+        </ul>
+
+    </div>
+
+</div>
+
+<footer>
+    <p>AI Exercise Posture Monitoring System</p>
+    <p>Developed using HTML, CSS, JavaScript and Teachable Machine</p>
+</footer>
+
+<script>
+let model, webcam, maxPredictions;
+let running = false;
+let animationId = null;
+
+async function init() {
+
+    if (running) return;
+
+    const baseURL = document.getElementById("modelURL").value.trim();
+
+    if (!baseURL) {
+        alert("Please enter your Teachable Machine model URL!");
+        return;
+    }
+
+    const cleanURL = baseURL.endsWith("/")
+        ? baseURL
+        : baseURL + "/";
+
+    const modelURL = cleanURL + "model.json";
+    const metadataURL = cleanURL + "metadata.json";
+
+    try {
+
+        document.getElementById("status").innerText =
+            "Status: Loading AI model...";
+
+        document.getElementById("startBtn").disabled = true;
+
+        model = await tmImage.load(modelURL, metadataURL);
+
+        maxPredictions = model.getTotalClasses();
+
+        webcam = new tmImage.Webcam(400, 300, true);
+
+        await webcam.setup();
+        await webcam.play();
+
+        document.getElementById("webcam-container").innerHTML = "";
+        document.getElementById("webcam-container")
+            .appendChild(webcam.canvas);
+
+        const labelContainer =
+            document.getElementById("label-container");
+
+        labelContainer.innerHTML = "";
+
+        for (let i = 0; i < maxPredictions; i++) {
+
+            const prediction = document.createElement("div");
+
+            prediction.className = "prediction";
+
+            prediction.innerHTML = `
+                <div class="prediction-label">
+                    <span>Class ${i + 1}</span>
+                    <span id="percentage${i}">0%</span>
+                </div>
+                <div class="progress">
+                    <div class="progress-bar"
+                    id="bar${i}"></div>
+                </div>
+            `;
+
+            labelContainer.appendChild(prediction);
+        }
+
+        running = true;
+
+        document.getElementById("status").innerText =
+            "Status: Camera is active";
+
+        loop();
+
+    } catch (error) {
+
+        console.error(error);
+
+        document.getElementById("status").innerText =
+            "Status: Could not start camera or load model";
+
+        document.getElementById("startBtn").disabled = false;
+
+        alert(
+            "Check your model URL, internet connection and camera permission."
+        );
+    }
+}
+
+async function loop() {
+
+    if (!running) return;
+
+    webcam.update();
+
+    await predict();
+
+    if (running) {
+        animationId = requestAnimationFrame(loop);
+    }
+}
+
+async function predict() {
+
+    const predictions = await model.predict(webcam.canvas);
+
+    let best = predictions.reduce((a, b) =>
+        a.probability > b.probability ? a : b
+    );
+
+    document.getElementById("posture").innerText =
+        best.className;
+
+    document.getElementById("confidence").innerText =
+        "Confidence: " +
+        (best.probability * 100).toFixed(1) + "%";
+
+    const feedback = getFeedback(best.className);
+
+    document.getElementById("feedback").innerText =
+        feedback;
+
+    predictions.forEach((p, i) => {
+
+        const percent = (p.probability * 100).toFixed(1);
+
+        document.getElementById("percentage" + i)
+            .innerText = percent + "%";
+
+        document.getElementById("bar" + i)
+            .style.width = percent + "%";
+
+    });
+}
+
+function getFeedback(className) {
+
+    const name = className.toLowerCase();
+
+    if (name.includes("correct") || name.includes("good")) {
+
+        return "Excellent! Correct posture detected. Keep going!";
+
+    }
+
+    if (name.includes("incorrect") || name.includes("wrong")) {
+
+        return "Incorrect posture detected. Pause and correct your position.";
+
+    }
+
+    if (name.includes("back")) {
+
+        return "Check your back position and maintain comfortable alignment.";
+
+    }
+
+    if (name.includes("standing") || name.includes("start")) {
+
+        return "Starting position detected. Get ready to exercise!";
+
+    }
+
+    return "Posture detected. Follow your exercise instructions.";
+}
+
+function stopCamera() {
+
+    running = false;
+
+    if (animationId) {
+        cancelAnimationFrame(animationId);
+        animationId = null;
+    }
+
+    if (webcam) {
+        webcam.stop();
+        webcam = null;
+    }
+
+    document.getElementById("webcam-container").innerHTML =
+        "<p>Camera stopped</p>";
+
+    document.getElementById("status").innerText =
+        "Status: Camera stopped";
+
+    document.getElementById("startBtn").disabled = false;
+}
+</script>
+
+</body>
+</html>
